@@ -1,0 +1,79 @@
+name: Restore publish.py and index homebaked-recipes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore publish.py from history
+        run: |
+          git checkout 9f89fe8b5d1a2194a9b3d2989292babf0da08bc6 -- publish.py
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -am "Restore publish.py" || true
+          git push origin main
+
+      - name: Patch publish.py to add homebaked-recipes to sitemap
+        run: |
+          python3 - <<'PY'
+          p = "publish.py"
+          s = open(p, encoding="utf-8").read()
+          anchor = '    sm_out.append("</urlset>")'
+          block = '''    # 2026-11-30: homebaked-recipes живёт на том же домене
+    # (jarvis-noosphere-alpha.github.io/homebaked-recipes/), но в sitemap зеркала
+    # его не было — поисковики страницы не видели. Добавляем явно.
+    homebaked = ["/homebaked-recipes/"] + [
+        f"/homebaked-recipes/recipes/{slug}.html" for slug in (
+            "borscht", "zrazy", "pirozhki", "kefir-buns", "medovik", "sirniki",
+            "pelmeni", "dranyiki", "okroshka", "golubtsy", "bliny", "olivier")]
+    for p in homebaked:
+        loc = mirror_url(p)
+        mirror_pages.append(loc)
+        sm_out.append(f"  <url><loc>{loc}</loc>"
+                      f"<lastmod>{today}</lastmod>"
+                      f"<changefreq>weekly</changefreq>"
+                      f"<priority>0.6</priority></url>")
+
+    sm_out.append("</urlset>")'''
+          if "homebaked-recipes" not in s:
+              assert s.count(anchor) == 1
+              s = s.replace(anchor, block)
+              open(p, "w", encoding="utf-8").write(s)
+          print("publish.py patched")
+          PY
+
+      - name: Commit patched publish.py
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -am "Add homebaked-recipes URLs to mirror sitemap" || true
+          git push origin main
+
+      - name: Build mirror from source site
+        run: python3 publish.py
+
+      - name: Publish to gh-pages branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan gh-pages
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          rm -rf .github publish.py README.md fix-homebaked.yml
+          cp -a _site/. .
+          rm -rf _site
+          touch .nojekyll
+          git add -A
+          git commit -m "Mirror of salon-ai-blog.spru.site"
+          git push --force https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git gh-pages
