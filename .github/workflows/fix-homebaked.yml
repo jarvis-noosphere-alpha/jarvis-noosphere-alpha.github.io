@@ -3,6 +3,7 @@ name: Restore publish.py and index homebaked-recipes
 on:
   push:
     branches: [fix/restore]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -17,40 +18,11 @@ jobs:
 
       - name: Restore publish.py from a known-good commit
         run: |
-          curl -sL https://raw.githubusercontent.com/jarvis-noosphere-alpha/jarvis-noosphere-alpha.github.io/9f89fe8b5d1a2194a9b3d2989292babf0da08bc6/publish.py -o publish.py
+          curl -sL https://raw.githubusercontent.com/jarvis-noosphere-alpha/jarvis-noosphere-alpha.github.io/a559cd66fb33da53768d813cfe7b3bff1a4048ee/publish.py -o publish.py
           python3 -c "import ast;ast.parse(open('publish.py',encoding='utf-8').read());print('syntax ok')"
 
-      - name: Patch publish.py to add homebaked-recipes to sitemap
-        run: |
-          python3 - <<'PY'
-          p = "publish.py"
-          s = open(p, encoding="utf-8").read()
-          anchor = '    sm_out.append("</urlset>")'
-          block = (
-              '    # 2026-11-30: homebaked-recipes lives on the same host\n'
-              '    # (jarvis-noosphere-alpha.github.io/homebaked-recipes/) but was missing\n'
-              '    # from the mirror sitemap, so search engines never saw those pages.\n'
-              '    homebaked = ["/homebaked-recipes/"] + [\n'
-              '        f"/homebaked-recipes/recipes/{slug}.html" for slug in (\n'
-              '            "borscht", "zrazy", "pirozhki", "kefir-buns", "medovik",\n'
-              '            "sirniki", "pelmeni", "dranyiki", "okroshka", "golubtsy",\n'
-              '            "bliny", "olivier")]\n'
-              '    for p in homebaked:\n'
-              '        loc = mirror_url(p)\n'
-              '        mirror_pages.append(loc)\n'
-              '        sm_out.append(f"  <url><loc>{loc}</loc>"\n'
-              '                      f"<lastmod>{today}</lastmod>"\n'
-              '                      f"<changefreq>weekly</changefreq>"\n'
-              '                      f"<priority>0.6</priority></url>")\n'
-              '\n'
-              '    sm_out.append("</urlset>")'
-          )
-          if "homebaked-recipes" not in s:
-              assert s.count(anchor) == 1, s.count(anchor)
-              s = s.replace(anchor, block)
-              open(p, "w", encoding="utf-8").write(s)
-          print("publish.py patched")
-          PY
+      - name: Patch publish.py
+        run: python3 patch_publish.py
 
       - name: Commit patched publish.py to main
         run: |
@@ -72,7 +44,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout --orphan gh-pages
           git rm -rf --cached . >/dev/null 2>&1 || true
-          rm -rf .github publish.py README.md
+          rm -rf .github publish.py patch_publish.py README.md
           cp -a _site/. .
           rm -rf _site
           touch .nojekyll
