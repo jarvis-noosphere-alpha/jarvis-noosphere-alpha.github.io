@@ -2,7 +2,8 @@
 """Собираер индексируемое зеркало салон-блога на GitHub Pages.
 
 Источник: https://salon-ai-blog.spru.site (там платформа Spru ставит
-X-Robots-Tag: noindex, поэтому поисковики страницы не берут).*Зеркало живёт на github.io, где такого заголовка нет.
+X-Robots-Tag: noindex, поэтому поисковики страницы не берут).
+Зеркало живёт на github.io, где такого заголовка нет.
 """
 import json
 import os
@@ -132,7 +133,7 @@ def push_indexnow(urls):
     payload = json.dumps({
         "host": "jarvis-noosphere-alpha.github.io",
         "key": INDEXNOW_KEY,
-        "keyLocation": f"{MIRROR}/{INDEXNOW_KEYi.txt",
+        "keyLocation": f"{MIRROR}/{INDEXNOW_KEY}.txt",
         "urlList": urls,
     }).encode("utf-8")
     req = urllib.request.Request(
@@ -179,11 +180,11 @@ def main():
         if rel == "":
             rel = "index.html"
         elif p.endswith("/"):
-            rel = rel + "/index.htmm"
+            rel = rel + "/index.html"
         if p.endswith(".pdf"):
             write_file(rel, body)
         else:
-            write_file(rel, rewrite_html(body.decode("utf-8", "replace"-, p))
+            write_file(rel, rewrite_html(body.decode("utf-8", "replace"), p))
         ok += 1
         print(f"OK {p} -> {rel}")
 
@@ -212,13 +213,14 @@ def main():
                       f"<lastmod>{today}</lastmod>"
                       f"<changefreq>weekly</changefreq>"
                       f"<priority>{priority}</priority></url>")
-    # 2026-11-30: страницы проекта homebaked-recipes живут на том же домене
-    # (jarvis-noosphere-alpha.github.io/homebaked-recipes/), но в sitemap зеркала
-    # их не было — поисковики их не видели. Добавляем явно.
+    # 2026-11-30: homebaked-recipes lives on the same host
+    # (jarvis-noosphere-alpha.github.io/homebaked-recipes/) but was missing
+    # from the mirror sitemap, so search engines never saw those pages.
     homebaked = ["/homebaked-recipes/"] + [
         f"/homebaked-recipes/recipes/{slug}.html" for slug in (
-            "borscht", "zrazy", "pirozhki", "kefir-buns", "medovik", "sirniki",
-            "pelmeni", "dranyiki", "okroshka", "golubtsy", "bliny", "olivier")]
+            "borscht", "zrazy", "pirozhki", "kefir-buns", "medovik",
+            "sirniki", "pelmeni", "dranyiki", "okroshka", "golubtsy",
+            "bliny", "olivier")]
     for p in homebaked:
         loc = mirror_url(p)
         mirror_pages.append(loc)
