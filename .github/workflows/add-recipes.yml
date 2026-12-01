@@ -1,6 +1,11 @@
-name: Add homebaked recipes to sitemap
+name: Add homebaked recipes to mirror sitemap
+
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   patch:
     runs-on: ubuntu-latest
@@ -8,4 +13,48 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - run: python3 patch_recipes.py
+
+      - name: Patch publish.py with the six new recipe slugs
+        run: |
+          python3 - <<'PY'
+          p = "publish.py"
+          s = open(p, encoding="utf-8").read()
+          old = '"bliny", "olivier")]'
+          new = '"bliny", "olivier", "kulbyaka", "shchi", "botvinya",\n            "kvass", "pastila", "pea-fritters")]'
+          if old in s:
+              assert s.count(old) == 1
+              s = s.replace(old, new)
+              open(p, "w", encoding="utf-8").write(s)
+              print("patched")
+          else:
+              print("already patched")
+          import ast; ast.parse(open(p, encoding="utf-8").read()); print("syntax ok")
+          PY
+
+      - name: Commit patched publish.py to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add publish.py
+          git commit -m "add six homebaked recipes to mirror sitemap" || true
+          git push origin HEAD:main
+
+      - name: Build mirror from source site
+        run: python3 publish.py
+
+      - name: Publish to gh-pages branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan gh-pages
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          rm -rf .github publish.py README.md
+          cp -a _site/. .
+          rm -rf _site
+          touch .nojekyll
+          git add -A
+          git commit -m "Mirror of salon-ai-blog.spru.site"
+          git push --force https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git gh-pages
