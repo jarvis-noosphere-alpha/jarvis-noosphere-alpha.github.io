@@ -220,7 +220,8 @@ def main():
         f"/homebaked-recipes/recipes/{slug}.html" for slug in (
             "borscht", "zrazy", "pirozhki", "kefir-buns", "medovik",
             "sirniki", "pelmeni", "dranyiki", "okroshka", "golubtsy",
-            "bliny", "olivier")]
+            "bliny", "olivier", "kulbyaka", "shchi", "botvinya",
+            "kvass", "pastila", "pea-fritters")]
     for p in homebaked:
         loc = mirror_url(p)
         mirror_pages.append(loc)
