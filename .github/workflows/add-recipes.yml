@@ -1,0 +1,11 @@
+name: Add homebaked recipes to sitemap
+on:
+  workflow_dispatch:
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 patch_recipes.py
