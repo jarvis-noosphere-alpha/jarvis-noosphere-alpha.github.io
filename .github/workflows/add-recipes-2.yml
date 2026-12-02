@@ -1,0 +1,40 @@
+name: Add six new homebaked recipes to mirror sitemap
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Patch publish.py with the six new recipe slugs
+        run: |
+          python3 - <<'PY'
+          p = "publish.py"
+          s = open(p, encoding="utf-8").read()
+          old = '"kvass", "pastila", "pea-fritters")]'
+          new = '"kvass", "pastila", "pea-fritters", "solyanka", "rassolnik",\n            "kundyumy", "ukha", "galushki", "vareniki-cherry")]'
+          if old in s:
+              assert s.count(old) == 1
+              s = s.replace(old, new)
+              open(p, "w", encoding="utf-8").write(s)
+              print("patched")
+          else:
+              print("already patched")
+          import ast; ast.parse(open(p, encoding="utf-8").read()); print("syntax ok")
+          PY
+
+      - name: Commit patched publish.py to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add publish.py
+          git commit -m "add six new homebaked recipes to mirror sitemap" || true
+          git push origin HEAD:main
