@@ -221,7 +221,8 @@ def main():
             "borscht", "zrazy", "pirozhki", "kefir-buns", "medovik",
             "sirniki", "pelmeni", "dranyiki", "okroshka", "golubtsy",
             "bliny", "olivier", "kulbyaka", "shchi", "botvinya",
-            "kvass", "pastila", "pea-fritters")]
+            "kvass", "pastila", "pea-fritters", "solyanka", "rassolnik",
+            "kundyumy", "ukha", "galushki", "vareniki-cherry")]
     for p in homebaked:
         loc = mirror_url(p)
         mirror_pages.append(loc)
