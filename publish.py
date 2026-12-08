@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Собираер индексируемое зеркало салон-блога на GitHub Pages.
+"""Собирает индексируемое зеркало салон-блога на GitHub Pages.
 
 Источник: https://salon-ai-blog.spru.site (там платформа Spru ставит
 X-Robots-Tag: noindex, поэтому поисковики страницы не берут).
@@ -115,14 +115,17 @@ def write_verification_file():
 
 # Google Search Console: подтверждение прав файлом HTML_FILE.
 GOOGLE_VERIFICATION = "googled159bf1cda58e541.html"
+# 08.12.2026: новый токен подтверждения от Артура (Google Search Console).
+GOOGLE_VERIFICATION_2 = "google36b091960a18f48a.html"
 
 
 def write_google_verification_file():
-    """Файл подтверждения прав в Google Search Console (HTML_FILE)."""
-    write_file(
-        GOOGLE_VERIFICATION,
-        f"google-site-verification: {GOOGLE_VERIFICATION}",
-    )
+    """Файлы подтверждения прав в Google Search Console (HTML_FILE)."""
+    for name in (GOOGLE_VERIFICATION, GOOGLE_VERIFICATION_2):
+        write_file(
+            name,
+            f"google-site-verification: {name}",
+        )
 
 
 # IndexNow: ключ лежит в корне зеркала, им же подписываются запросы.
